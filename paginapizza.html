@@ -77,7 +77,7 @@
         }
 
         function initSocket() {
-            socket = io();
+            socket = io("https://servidor-pizza.onrender.com");
             
             appendSystemMessage(`<strong>🍕 Señor Pizza:</strong> ¡Wenaaas ${myUsername}! Bienvenido al chat. No te comas las porciones ajenas.`);
 
