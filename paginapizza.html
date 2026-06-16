@@ -3,32 +3,51 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chat de Amigos 🍕</title>
+    <title>Chat de Amigos con Llamadas y Videos 🍕</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
         body { background-color: #1e1e24; color: #fff; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        
+        /* LOGIN */
         .login-container { background: #2a2a35; padding: 30px; border-radius: 12px; text-align: center; width: 90%; max-width: 400px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
         .login-container h2 { margin-bottom: 20px; color: #ff9f43; }
         .login-container input { width: 100%; padding: 12px; margin-bottom: 15px; border: none; border-radius: 6px; background: #3e3e4f; color: #fff; font-size: 16px; text-align: center; }
-        .login-container button { width: 100%; padding: 12px; border: none; border-radius: 6px; background: #ff9f43; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; }
-        .error-msg { color: #ff6b6b; margin-top: 10px; display: none; }
-        .chat-container { display: none; width: 100%; max-width: 800px; height: 90vh; background: #2a2a35; border-radius: 12px; flex-direction: column; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
-        .chat-header { background: #ff9f43; padding: 15px 20px; display: flex; align-items: center; gap: 15px; color: #1e1e24; }
+        .login-container button { width: 100%; padding: 12px; border: none; border-radius: 6px; background: #ff9f43; color: #1e1e24; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .error-msg { color: #ff6b6b; margin-top: 10px; display: none; font-weight: bold; font-size: 14px; }
+        
+        /* CONTENEDOR PRINCIPAL */
+        .chat-container { display: none; width: 100%; max-width: 900px; height: 95vh; background: #2a2a35; border-radius: 12px; flex-direction: column; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+        
+        /* HEADER */
+        .chat-header { background: #ff9f43; padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; color: #1e1e24; }
+        .header-info { display: flex; align-items: center; gap: 15px; }
         .pizza-avatar { font-size: 40px; }
+        
+        /* PANEL DE LLAMADAS */
+        .call-panel { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.1); padding: 8px 15px; border-radius: 8px; }
+        .call-btn { background: #2ecc71; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .call-btn.hangup { background: #e74c3c; }
+        .call-btn:hover { opacity: 0.9; }
+        #callStatus { font-size: 13px; font-weight: bold; color: #1e1e24; }
+
+        /* AREA DE MENSAJES */
         .chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; background: #23232e; }
         .message { max-width: 75%; padding: 12px 16px; border-radius: 12px; font-size: 15px; line-height: 1.4; word-break: break-word; }
         .message.system { background: #3e3e4f; color: #ff9f43; align-self: center; font-style: italic; }
         .message.other { background: #3e3e4f; color: white; align-self: flex-start; border-bottom-left-radius: 2px; }
         .message.user { background: #5f27cd; color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
-        .message img { max-width: 100%; border-radius: 8px; margin-top: 5px; display: block; }
+        .message img, .message video { max-width: 100%; border-radius: 8px; margin-top: 5px; display: block; }
         .username { font-size: 12px; color: #ff9f43; font-weight: bold; margin-bottom: 3px; display: block; }
+        
+        /* INPUTS */
         .chat-input-area { padding: 15px; background: #2a2a35; display: flex; gap: 10px; align-items: center; }
         .chat-input-area input[type="text"] { flex: 1; padding: 12px; border: none; border-radius: 6px; background: #3e3e4f; color: #fff; }
         .file-label { background: #3e3e4f; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-size: 20px; }
         .chat-input-area input[type="file"] { display: none; }
         .send-btn { background: #ff9f43; color: #1e1e24; border: none; padding: 12px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; }
     </style>
-    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://mi-chat-pizza.onrender.com/socket.io/socket.io.js"></script>
+    <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
 </head>
 <body>
 
@@ -37,108 +56,210 @@
         <input type="text" id="userInput" placeholder="Tu Apodo">
         <input type="password" id="passInput" placeholder="Contraseña Secreta">
         <button onclick="checkPassword()">Entrar</button>
-        <div class="error-msg" id="errorMsg">Contraseña incorrecta.</div>
+        <div class="error-msg" id="errorMsg"></div>
     </div>
 
     <div class="chat-container" id="chatScreen">
         <div class="chat-header">
-            <div class="pizza-avatar">🍕</div>
-            <div>
-                <h3>Señor Pizza</h3>
-                <p>¡Club del Sabor activado!</p>
+            <div class="header-info">
+                <div class="pizza-avatar">🍕</div>
+                <div>
+                    <h3>Señor Pizza</h3>
+                    <p>¡Club del Sabor activado!</p>
+                </div>
+            </div>
+            
+            <div class="call-panel">
+                <span id="callStatus">Cargando llamadas...</span>
+                <input type="text" id="peerIdDestino" placeholder="Apodo de tu amigo" style="padding: 5px; border-radius: 4px; border: none; width: 130px; font-size: 13px; display: inline-block;">
+                <button class="call-btn" id="btnLlamar" onclick="iniciarLlamada()">📞 Llamar</button>
             </div>
         </div>
+
         <div class="chat-messages" id="chatMessages"></div>
+
         <div class="chat-input-area">
-            <label class="file-label">📷<input type="file" id="imageInput" accept="image/*" onchange="uploadImage(this)"></label>
+            <label class="file-label">📷<input type="file" id="mediaInput" accept="image/*,video/*" onchange="uploadMedia(this)"></label>
             <input type="text" id="textInput" placeholder="Escribe algo..." onkeypress="handleKeyPress(event)">
             <button class="send-btn" onclick="sendTextMessage()">Enviar</button>
         </div>
     </div>
 
+    <audio id="remoteAudio" autoplay></audio>
+
     <script>
         const VALID_PASS = "soyputo123";
+        // Dejamos bloqueados solo a ezequiel y carrizo para que vos puedas entrar como antoni si querés
+        const BANNED_NAMES = ["ezequiel", "carrizo"]; 
+        
         let socket;
         let myUsername = "";
+        let miPeer = null; 
+        let llamadaActual = null;
+        let miStreamLocal = null; 
 
         function checkPassword() {
             const pass = document.getElementById('passInput').value;
-            const user = document.getElementById('userInput').value.trim();
-            if (!user) { alert("Ponete un apodo."); return; }
+            const rawUser = document.getElementById('userInput').value.trim();
+            const userClean = rawUser.toLowerCase().replace(/[^a-z0-9]/g, ""); 
+            const errorDiv = document.getElementById('errorMsg');
+
+            errorDiv.style.display = 'none';
+
+            if (!userClean) { 
+                alert("Por favor, ingresá un apodo."); 
+                return; 
+            }
+            
+            if (BANNED_NAMES.includes(userClean)) {
+                errorDiv.innerText = `El nombre "${rawUser}" está prohibido. Ponete otro.`;
+                errorDiv.style.display = 'block';
+                return;
+            }
             
             if (pass === VALID_PASS) {
-                myUsername = user;
+                myUsername = userClean;
+                // PASA DE UNA AL CHAT (Evita quedarse colgado si falla otra cosa)
                 document.getElementById('loginScreen').style.display = 'none';
                 document.getElementById('chatScreen').style.display = 'flex';
+                
+                // Iniciamos las conexiones de fondo
                 initSocket();
+                initLlamadas();
             } else {
-                document.getElementById('errorMsg').style.display = 'block';
+                errorDiv.innerText = "Contraseña incorrecta.";
+                errorDiv.style.display = 'block';
             }
         }
 
         function initSocket() {
-            socket = io("https://servidor-pizza.onrender.com");
-            
-            appendSystemMessage(`<strong>🍕 Señor Pizza:</strong> ¡Wenaaas ${myUsername}! Bienvenido al chat. No te comas las porciones ajenas.`);
+            try {
+                socket = io("https://mi-chat-pizza.onrender.com");
+                
+                appendSystemMessage(`<strong>🍕 Señor Pizza:</strong> ¡Wenaaas ${myUsername.toUpperCase()}! Entraste joya al club del sabor.`);
 
-            socket.on('chat message', (data) => {
-                const tipo = (data.user === myUsername) ? 'user' : 'other';
-                appendMessage(data.user, data.text, tipo);
-            });
+                socket.on('chat message', (data) => {
+                    const tipo = (data.user === myUsername) ? 'user' : 'other';
+                    appendMessage(data.user, data.text, tipo);
+                });
 
-            socket.on('chat image', (data) => {
-                const tipo = (data.user === myUsername) ? 'user' : 'other';
-                appendImageMessage(data.user, data.img, tipo);
-            });
-        }
-
-        function sendTextMessage() {
-            const input = document.getElementById('textInput');
-            const txt = input.value.trim();
-            if (!txt) return;
-            
-            if (!socket || !socket.connected) {
-                alert("Ojo: No estás conectado al servidor. Asegurate de abrir la página desde http://localhost:3000 y tener la consola negra abierta.");
-                return;
+                socket.on('chat image', (data) => {
+                    const tipo = (data.user === myUsername) ? 'user' : 'other';
+                    if (data.img.startsWith("data:video")) {
+                        appendVideoMessage(data.user, data.img, tipo);
+                    } else {
+                        appendImageMessage(data.user, data.img, tipo);
+                    }
+                });
+            } catch(e) {
+                console.error("Error al conectar Socket.io:", e);
             }
-
-            socket.emit('chat message', { user: myUsername, text: txt });
-            input.value = '';
         }
 
-        function uploadImage(input) {
+        function initLlamadas() {
+            try {
+                if (typeof Peer === 'undefined') {
+                    document.getElementById('callStatus').innerText = "Llamadas no disponibles";
+                    return;
+                }
+
+                miPeer = new Peer(myUsername, {
+                    config: {
+                        'iceServers': [
+                            { url: 'stun:stun.l.google.com:19302' },
+                            { url: 'stun:stun1.l.google.com:19302' }
+                        ]
+                    }
+                });
+
+                miPeer.on('open', () => {
+                    document.getElementById('callStatus').innerText = "📞 Llamadas listas";
+                });
+
+                miPeer.on('error', (err) => {
+                    console.error("Error en Peer:", err);
+                    document.getElementById('callStatus').innerText = "Error de red de voz";
+                });
+
+                miPeer.on('call', (llamadaEntrante) => {
+                    if (confirm(`🍕 ¡Te llama ${llamadaEntrante.peer.toUpperCase()}! ¿Atendés el audio?`)) {
+                        navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+                        .then((stream) => {
+                            miStreamLocal = stream;
+                            llamadaEntrante.answer(stream);
+                            configurarEventosLlamada(llamadaEntrante);
+                        })
+                        .catch((err) => {
+                            alert("No se pudo activar el micrófono.");
+                        });
+                    } else {
+                        llamadaEntrante.close();
+                    }
+                });
+            } catch(e) {
+                console.error("Error iniciando PeerJS:", e);
+                document.getElementById('callStatus').innerText = "Llamadas desactivadas";
+            }
+        }
+
+        function iniciarLlamada() {
+            if (!miPeer) { alert("El sistema de llamadas no está listo de momento."); return; }
+            const destino = document.getElementById('peerIdDestino').value.trim().toLowerCase();
+            if (!destino) { alert("Poné el apodo de tu amigo."); return; }
+            if (destino === myUsername) { alert("No podés llamarte a vos mismo."); return; }
+
+            document.getElementById('callStatus').innerText = "Conectando...";
+
+            navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+            .then((stream) => {
+                miStreamLocal = stream;
+                const llamada = miPeer.call(destino, stream);
+                configurarEventosLlamada(llamada);
+            })
+            .catch((err) => {
+                alert("Necesitás dar permisos de micrófono.");
+                document.getElementById('callStatus').innerText = "📞 Llamadas listas";
+            });
+        }
+
+        function configurarEventosLlamada(llamada) {
+            llamadaActual = llamada;
+            document.getElementById('callStatus').innerText = `Hablando con: ${llamada.peer.toUpperCase()}`;
+            const btn = document.getElementById('btnLlamar');
+            btn.innerText = "❌ Cortar";
+            btn.className = "call-btn hangup";
+            btn.onclick = cortarLlamada;
+
+            llamada.on('stream', (remoteStream) => {
+                document.getElementById('remoteAudio').srcObject = remoteStream;
+            });
+
+            llamada.on('close', () => { finalizarInterfazLlamada(); });
+        }
+
+        function cortarLlamada() {
+            if (llamadaActual) llamadaActual.close();
+            finalizarInterfazLlamada();
+        }
+
+        function finalizarInterfazLlamada() {
+            if (miStreamLocal) miStreamLocal.getTracks().forEach(track => track.stop());
+            document.getElementById('callStatus').innerText = "📞 Llamadas listas";
+            const btn = document.getElementById('btnLlamar');
+            btn.innerText = "📞 Llamar";
+            btn.className = "call-btn";
+            btn.onclick = iniciarLlamada;
+            llamadaActual = null;
+        }
+
+        function uploadMedia(input) {
             if (input.files && input.files[0]) {
+                const file = input.files[0];
+                if (file.size > 25000000) { 
+                    alert("Archivo muy pesado. Máximo 25MB.");
+                    return;
+                }
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     socket.emit('chat image', { user: myUsername, img: e.target.result });
                 };
-                reader.readAsDataURL(input.files[0]);
-                input.value = '';
-            }
-        }
-
-        function appendMessage(user, text, type) {
-            const c = document.getElementById('chatMessages');
-            const msgHtml = `<div class="message ${type}"><span class="username">${user}</span>${text}</div>`;
-            c.insertAdjacentHTML('beforeend', msgHtml);
-            c.scrollTop = c.scrollHeight;
-        }
-
-        function appendImageMessage(user, imgSrc, type) {
-            const c = document.getElementById('chatMessages');
-            const msgHtml = `<div class="message ${type}"><span class="username">${user}</span><img src="${imgSrc}"></div>`;
-            c.insertAdjacentHTML('beforeend', msgHtml);
-            c.scrollTop = c.scrollHeight;
-        }
-
-        function appendSystemMessage(html) {
-            const c = document.getElementById('chatMessages');
-            const msgHtml = `<div class="message system">${html}</div>`;
-            c.insertAdjacentHTML('beforeend', msgHtml);
-            c.scrollTop = c.scrollHeight;
-        }
-
-        function handleKeyPress(e) { if (e.key === 'Enter') sendTextMessage(); }
-    </script>
-</body>
-</html>
